@@ -1,0 +1,30 @@
+# ============================================================================
+#  runner-config.yaml — configurazione dell'act_runner (Gitea Actions)
+# ============================================================================
+#  Due cose importanti per la nostra lezione:
+#   1) le "labels": dicono con quale immagine girano i job. Usiamo un'immagine
+#      tipo-GitHub (catthehacker) che contiene già git, node e il client docker.
+#   2) i "container.options": montano il docker socket DENTRO il container del
+#      job, così nel workflow possiamo lanciare "docker compose up" sull'host.
+# ============================================================================
+
+log:
+  level: info
+
+runner:
+  # 'ubuntu-latest' è la label che useremo nei workflow (runs-on: ubuntu-latest).
+  # A destra l'immagine Docker in cui gira il job (ha git, node, docker CLI).
+  labels:
+    - "ubuntu-latest:docker://catthehacker/ubuntu:act-latest"
+
+container:
+  # Il docker socket viene montato automaticamente dal runner.
+  options: ""
+  # Consente al job di montare volumi (necessario per alcune action).
+  valid_volumes:
+    - "**"
+  # RETE DEI JOB: la stessa rete di Gitea ("gitea-net", definita nel docker-compose).
+  # È il punto chiave: il checkout del repo clona da http://gitea:3000, e quel nome si
+  # risolve SOLO se il job è su questa rete. Con "bridge" il job è isolato e ottiene
+  # "connection refused"; con "gitea-net" raggiunge Gitea correttamente.
+  network: "gitea-net"

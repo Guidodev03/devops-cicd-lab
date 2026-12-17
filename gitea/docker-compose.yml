@@ -1,0 +1,79 @@
+# ============================================================================
+#  docker-compose.yml — Gitea (il "GitHub di casa") + il runner di Gitea Actions
+# ============================================================================
+#  Avvii tutto con un comando. Due servizi:
+#   - gitea:  il server Git con interfaccia web (repo, issue, pull request, CI).
+#   - runner: l'esecutore di Gitea Actions (serve nel Modulo 040 - CI/CD).
+#
+#  Funziona IDENTICO su Windows, Mac e Linux: è tutto dentro Docker.
+#  (Su Windows lavora dentro WSL2; vedi le note per-OS nel documento 020.)
+# ============================================================================
+
+services:
+  gitea:
+    image: gitea/gitea:1.22
+    container_name: gitea
+    restart: unless-stopped
+    environment:
+      - USER_UID=1000
+      - USER_GID=1000
+      # Database: usiamo SQLite (un file), così non serve un container DB a parte.
+      - GITEA__database__DB_TYPE=sqlite3
+      # Abilita Gitea Actions (la CI/CD integrata, compatibile con GitHub Actions).
+      - GITEA__actions__ENABLED=true
+      # URL pubblico con cui apri Gitea nel browser (porta 3030, vedi sotto).
+      - GITEA__server__ROOT_URL=http://localhost:3030/
+    volumes:
+      - gitea-data:/data            # i dati di Gitea persistono qui
+    ports:
+      - "3030:3000"                 # web UI:  http://localhost:3030
+      - "2222:22"                   # SSH git (facoltativo)
+    networks:
+      - gitea-net                   # rete condivisa: vedi blocco "networks" in fondo
+
+  # Il runner si REGISTRA a Gitea con un token (lo crei nel Modulo 040).
+  # Finché non metti il token nel file .env, puoi lasciarlo spento.
+  runner:
+    image: gitea/act_runner:nightly
+    container_name: gitea-runner
+    restart: unless-stopped
+    depends_on:
+      - gitea
+    environment:
+      # Dentro la rete Docker, Gitea si raggiunge col nome del servizio sulla 3000.
+      - GITEA_INSTANCE_URL=http://gitea:3000
+      - GITEA_RUNNER_REGISTRATION_TOKEN=${RUNNER_TOKEN}
+      - GITEA_RUNNER_NAME=runner-classe
+      # IMPORTANTE: dice all'immagine del runner di usare il NOSTRO file di config
+      # (runner-config.yaml) sia in registrazione sia nel daemon. Senza questa riga il
+      # runner usava le label/rete di DEFAULT e ignorava la nostra config (rete dei job).
+      - CONFIG_FILE=/config.yaml
+      # Label del runner impostata in modo esplicito (a prova di errore): mappa la
+      # label 'ubuntu-latest' all'immagine catthehacker (che ha git, node e docker CLI).
+      # Così i job partono nell'immagine giusta e possono fare build/deploy.
+      - GITEA_RUNNER_LABELS=ubuntu-latest:docker://catthehacker/ubuntu:act-latest
+    volumes:
+      - runner-data:/data
+      # Config del runner (label + accesso al docker socket nei job): vedi config/.
+      - ./config/runner-config.yaml:/config.yaml
+      - ./config:/config
+      # IL PUNTO CHIAVE: diamo al runner accesso al Docker della macchina, così
+      # i job possono buildare immagini e fare "docker compose up" (il deploy).
+      # ⚠️ Dare il socket = dare molto potere: ok in classe/locale, non in produzione pubblica.
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - gitea-net
+    # Diciamo al runner di usare il file di config sopra.
+    command: ["/bin/sh", "-c", "act_runner daemon --config /config.yaml"]
+
+volumes:
+  gitea-data:
+  runner-data:
+
+networks:
+  # Rete dedicata, condivisa da Gitea, dal runner e DAI CONTAINER DEI JOB.
+  # Il nome fisso "gitea-net" è importante: i job vi si agganciano (vedi
+  # runner-config.yaml -> container.network) e così raggiungono Gitea col nome
+  # "gitea" anche durante il checkout del repo.
+  gitea-net:
+    name: gitea-net

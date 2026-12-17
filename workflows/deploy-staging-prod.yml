@@ -1,0 +1,51 @@
+# ============================================================================
+#  deploy-staging-prod.yml — Due ambienti (staging + produzione) instradati dal branch
+# ----------------------------------------------------------------------------
+#  Va messo nel repo zoo-backend in:  .gitea/workflows/deploy.yml
+#  A ogni push:
+#    - branch "develop" → costruisce l'immagine :staging, la pubblica su Docker Hub e
+#      fa il deploy sul servizio di STAGING (Render Deploy Hook di staging);
+#    - branch "main"    → idem ma con :prod e il servizio di PRODUZIONE.
+#
+#  PREREQUISITI (una volta sola) — Settings del repo → Actions → Secrets:
+#    DOCKERHUB_USER       = username Docker Hub
+#    DOCKERHUB_TOKEN      = access token Docker Hub
+#    RENDER_HOOK_STAGING  = Deploy Hook del servizio "zoo-staging"
+#    RENDER_HOOK_PROD     = Deploy Hook del servizio "zoo-prod"
+# ============================================================================
+
+name: Deploy staging / produzione
+
+on:
+  push:
+    branches: [ develop, main ]     # ascolto DUE branch
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del codice
+        uses: actions/checkout@v4
+
+      # Un unico passo: sceglie tag e hook in base al branch, poi build/push/deploy.
+      # I secret restano in variabili locali della shell (non stampati nei log).
+      - name: Build, push e deploy sull'ambiente giusto
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            TAG=prod
+            HOOK="${{ secrets.RENDER_HOOK_PROD }}"
+            ENVNAME=produzione
+          else
+            TAG=staging
+            HOOK="${{ secrets.RENDER_HOOK_STAGING }}"
+            ENVNAME=staging
+          fi
+          echo "➡️  Deploy in $ENVNAME (immagine tag: $TAG)"
+
+          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
+          docker build --platform linux/amd64 -t "${{ secrets.DOCKERHUB_USER }}/zoo-backend:$TAG" .
+          docker push "${{ secrets.DOCKERHUB_USER }}/zoo-backend:$TAG"
+
+          # "Sveglia" il servizio giusto su Render: riscarica l'immagine e riavvia.
+          curl -fsS -X POST "$HOOK"
+          echo "✅ Deploy avviato su $ENVNAME."

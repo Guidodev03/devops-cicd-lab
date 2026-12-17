@@ -1,0 +1,48 @@
+# ============================================================================
+#  deploy-staging-prod-railway.yml — Due ambienti (staging + prod) su RAILWAY
+# ----------------------------------------------------------------------------
+#  Variante Railway di deploy-staging-prod.yml. Va nel repo zoo-backend in:
+#    .gitea/workflows/deploy.yml
+#  A ogni push:
+#    - branch "develop" → immagine :staging su Docker Hub → redeploy del servizio
+#      Railway "zoo-staging";
+#    - branch "main"    → immagine :prod → redeploy del servizio "zoo-prod".
+#
+#  PREREQUISITI (una volta sola) — Settings del repo → Actions → Secrets:
+#    DOCKERHUB_USER   = username Docker Hub
+#    DOCKERHUB_TOKEN  = access token Docker Hub
+#    RAILWAY_TOKEN    = Project Token di Railway (unico progetto, due servizi)
+#  I due servizi su Railway devono chiamarsi "zoo-staging" e "zoo-prod".
+# ============================================================================
+
+name: Deploy staging / produzione (Railway)
+
+on:
+  push:
+    branches: [ develop, main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del codice
+        uses: actions/checkout@v4
+
+      - name: Build, push e redeploy sull'ambiente giusto
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            TAG=prod; SERVICE=zoo-prod; ENVNAME=produzione
+          else
+            TAG=staging; SERVICE=zoo-staging; ENVNAME=staging
+          fi
+          echo "➡️  Deploy in $ENVNAME (immagine tag: $TAG, servizio: $SERVICE)"
+
+          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
+          docker build --platform linux/amd64 -t "${{ secrets.DOCKERHUB_USER }}/zoo-backend:$TAG" .
+          docker push "${{ secrets.DOCKERHUB_USER }}/zoo-backend:$TAG"
+
+          npm i -g @railway/cli
+          railway redeploy --service "$SERVICE" --yes
+          echo "✅ Redeploy avviato su $ENVNAME."

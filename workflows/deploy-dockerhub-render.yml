@@ -1,0 +1,48 @@
+# ============================================================================
+#  deploy-dockerhub-render.yml — Deploy su un server ESTERNO (Render) via Docker Hub
+# ----------------------------------------------------------------------------
+#  Va messo nel repo zoo-backend in:  .gitea/workflows/deploy.yml
+#  A ogni push su main: costruisce l'immagine (per amd64), la pubblica su Docker Hub
+#  (registry pubblico), poi chiama il "Deploy Hook" di Render, che riscarica
+#  l'immagine e riavvia il servizio online.
+#
+#  PREREQUISITI (una volta sola) — Settings del repo → Actions → Secrets:
+#    DOCKERHUB_USER      = username Docker Hub
+#    DOCKERHUB_TOKEN     = access token Docker Hub (Account Settings → Security)
+#    RENDER_DEPLOY_HOOK  = URL del Deploy Hook del servizio Render
+# ============================================================================
+
+name: Build, Push (Docker Hub) & Deploy (Render)
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-push-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del codice
+        uses: actions/checkout@v4
+
+      - name: Login a Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
+
+      # Costruisco per linux/amd64: è l'architettura che i server (e Render) usano.
+      - name: Build immagine (amd64, due tag)
+        run: |
+          docker build --platform linux/amd64 \
+            -t "${{ secrets.DOCKERHUB_USER }}/zoo-backend:latest" \
+            -t "${{ secrets.DOCKERHUB_USER }}/zoo-backend:${{ github.sha }}" .
+
+      - name: Push su Docker Hub
+        run: |
+          docker push "${{ secrets.DOCKERHUB_USER }}/zoo-backend:latest"
+          docker push "${{ secrets.DOCKERHUB_USER }}/zoo-backend:${{ github.sha }}"
+
+      # "Sveglio" Render: chiama il Deploy Hook → Render riscarica l'immagine e riavvia.
+      - name: Trigger deploy su Render
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+
+      - name: Fine
+        run: echo "✅ Immagine pubblicata su Docker Hub e deploy avviato su Render."

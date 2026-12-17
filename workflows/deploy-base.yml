@@ -1,0 +1,31 @@
+# ============================================================================
+#  deploy-base.yml — CI/CD versione 1 (SENZA test): build + deploy automatico
+# ----------------------------------------------------------------------------
+#  Questo file va messo NEL REPO zoo-backend in:  .gitea/workflows/deploy.yml
+#  A ogni push sul branch main, Gitea Actions builda l'immagine e (ri)avvia l'app.
+# ============================================================================
+
+name: Deploy Zoo API
+
+# Quando parte: a ogni push sul branch main.
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest      # gira nell'immagine configurata nel runner
+    steps:
+      # 1) Scarica il codice del repo dentro il job.
+      - name: Checkout del codice
+        uses: actions/checkout@v4
+
+      # 2) Builda l'immagine e (ri)avvia i container sull'host Docker.
+      #    Funziona perché il runner ha accesso al docker socket della macchina.
+      - name: Build & deploy con Docker Compose
+        run: |
+          docker compose up -d --build
+
+      # 3) Piccola conferma nei log dell'azione.
+      - name: Fine
+        run: echo "✅ Deploy completato. API su http://localhost:3000"
