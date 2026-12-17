@@ -1,0 +1,9 @@
+-- CreateTable
+CREATE TABLE "Adoption" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "sponsorName" TEXT NOT NULL,
+    "type" TEXT NOT NULL,
+    "animalId" INTEGER NOT NULL,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "Adoption_animalId_fkey" FOREIGN KEY ("animalId") REFERENCES "Animal" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);

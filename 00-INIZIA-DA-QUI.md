@@ -95,7 +95,7 @@ all'inizio (mappa).
 
 - **Docker Desktop** avviato (su Windows con **WSL2**: vedi note nel modulo 020).
 - **Git** installato (lo verifichiamo nel modulo 010).
-- L'app **`zoo-backend`** (cartella accanto a questa).
+- L'app **`zoo-backend`** (cartella `zoo-backend/` di questo repository).
 
 > File pronti all'uso in questa cartella: `gitea/docker-compose.yml` (Gitea +
 > runner) e `workflows/` (i workflow CI/CD da copiare nel repo: `deploy-base.yml`,

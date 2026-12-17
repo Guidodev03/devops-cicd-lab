@@ -1,0 +1,14 @@
+# Le dipendenze le reinstalla il Dockerfile dentro al container: non vanno copiate.
+node_modules/
+
+# Il database locale e i log dello sviluppo non c'entrano con l'immagine.
+*.db
+*.db-journal
+*.log
+
+# SEGRETI e cartelle di servizio: NON devono mai finire dentro l'immagine.
+.env
+.git/
+.gitignore
+.DS_Store
+README.md

@@ -8,6 +8,7 @@ These are the guides and configuration files from my DevOps coursework at ITS. T
 
 | Folder | Contents |
 | --- | --- |
+| [`zoo-backend/`](zoo-backend/) | The application being deployed: a REST API in Node.js, TypeScript, Express and Prisma |
 | [`gitea/`](gitea/) | Docker Compose stack with a Gitea server and an Actions runner |
 | [`workflows/`](workflows/) | Seven CI/CD pipelines, from a basic deploy to staging and production |
 | [`monitoring/`](monitoring/) | Prometheus, Grafana and MailHog for metrics and email alerts |
@@ -27,11 +28,20 @@ Each workflow runs on Gitea Actions, which uses a syntax compatible with GitHub 
 | [`deploy-staging-prod.yml`](workflows/deploy-staging-prod.yml) | Routes `develop` to staging and `main` to production on Render |
 | [`deploy-staging-prod-railway.yml`](workflows/deploy-staging-prod-railway.yml) | Same branch routing on Railway |
 
-The workflows are templates for a separate application repository, `zoo-backend` (a Node.js and TypeScript API), which is not included here. To use one, copy it to `.gitea/workflows/deploy.yml` in the application repository.
+The workflows are templates for [`zoo-backend`](zoo-backend/). They expect the application at the root of its own repository: push the contents of `zoo-backend/` to a Gitea repository and copy the workflow you want to `.gitea/workflows/deploy.yml`.
 
 ## Quick start
 
 You need Docker with Docker Compose.
+
+**Application**
+
+```bash
+cd zoo-backend
+docker compose up -d --build
+```
+
+The API runs at http://localhost:3000. See the [application README](zoo-backend/README.md) for endpoints and sample data.
 
 **Gitea**
 
@@ -60,7 +70,7 @@ docker compose up -d
 | Grafana | http://localhost:3001 |
 | MailHog | http://localhost:8025 |
 
-Prometheus reads metrics from an application exposing `/metrics` on port 3000.
+Prometheus reads metrics from `zoo-backend` at http://localhost:3000/metrics, so start the application first.
 
 ## Guides
 

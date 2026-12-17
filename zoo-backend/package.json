@@ -1,0 +1,44 @@
+{
+  "name": "zoo-backend-local",
+  "version": "1.0.0",
+  "description": "Lezione BackEndDeveloper (versione LOCALE, senza Docker): API CRUD di uno zoo con Express, SQLite e Prisma, costruita con classi ES6.",
+  "//note-type": "type=module abilita import/export (ES Modules) al posto di require().",
+  "type": "module",
+  "//note-main": "Punto di ingresso: il file che avvia il server HTTP.",
+  "main": "src/server.js",
+  "scripts": {
+    "//start": "Avvia il server in produzione: tsx esegue direttamente il .ts, senza build.",
+    "start": "tsx src/server.ts",
+    "//dev": "Sviluppo: 'tsx watch' riavvia da solo a ogni salvataggio (come faceva node --watch).",
+    "dev": "tsx watch src/server.ts",
+    "//typecheck": "Controlla TUTTI i tipi senza eseguire e senza generare file ('--noEmit'). Da lanciare spesso: punta a zero errori.",
+    "typecheck": "tsc --noEmit",
+    "//migrate": "Invariato: crea/applica una migrazione quando cambi schema.prisma.",
+    "migrate": "prisma migrate dev",
+    "//generate": "Invariato: rigenera il Prisma Client (e con esso i suoi tipi TypeScript).",
+    "generate": "prisma generate",
+    "//studio": "Invariato: apre la GUI del database nel browser.",
+    "studio": "prisma studio",
+    "//seed": "Popola il DB con dati di esempio. Ora il file è .ts, quindi lo eseguiamo con tsx.",
+    "seed": "tsx prisma/seed.ts",
+    "//reset": "Invariato: azzera il DB e riapplica le migrazioni (poi lancia 'npm run seed').",
+    "reset": "prisma migrate reset"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "express": "^4.21.2",
+    "pino": "^10.3.1",
+    "pino-http": "^11.0.0",
+    "prom-client": "^15.1.3"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.0.0",
+    "prisma": "^5.22.0",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3"
+  }
+}

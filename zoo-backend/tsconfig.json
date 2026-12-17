@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    // Versione di JavaScript "moderna" verso cui tradurre: ES2022 va benissimo con Node 20.
+    "target": "ES2022",
+    // Diciamo a TS che usiamo i moduli ESM di Node: gli stessi import/export di adesso.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    // LA modalità severa: è il motivo per cui usiamo TS. Tienila accesa.
+    "strict": true,
+    // Rende fluida l'importazione di librerie scritte "alla vecchia maniera".
+    "esModuleInterop": true,
+    // Non type-checkare l'interno delle librerie esterne: build più veloci.
+    "skipLibCheck": true,
+    // Evita bug subdoli tra maiuscole/minuscole nei nomi file (Windows vs Mac/Linux).
+    "forceConsistentCasingInFileNames": true,
+    // Permette di importare file .json come fossero moduli.
+    "resolveJsonModule": true,
+    // TS NON genera file .js: a eseguire ci pensa tsx. Noi usiamo tsc solo per controllare.
+    "noEmit": true
+  },
+  // Quali cartelle deve controllare TypeScript.
+  "include": ["src", "prisma"]
+}

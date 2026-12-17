@@ -1,0 +1,54 @@
+# ============================================================================
+#  deploy-dockerhub-railway.yml — Deploy su un server ESTERNO (Railway) via Docker Hub
+# ----------------------------------------------------------------------------
+#  VARIANTE di deploy-dockerhub-render.yml: stessa idea, ma la piattaforma è Railway.
+#  Va messo nel repo zoo-backend in:  .gitea/workflows/deploy.yml
+#  A ogni push su main: costruisce l'immagine (amd64), la pubblica su Docker Hub, poi
+#  chiede a Railway di ri-deployare (Railway riscarica l'immagine e riavvia il servizio).
+#
+#  PREREQUISITI (una volta sola) — Settings del repo → Actions → Secrets:
+#    DOCKERHUB_USER   = username Docker Hub
+#    DOCKERHUB_TOKEN  = access token Docker Hub (Account Settings → Security)
+#    RAILWAY_TOKEN    = Project Token di Railway (impostazioni del progetto → Tokens)
+#    RAILWAY_SERVICE  = nome del servizio su Railway (es. zoo-backend)
+# ============================================================================
+
+name: Build, Push (Docker Hub) & Deploy (Railway)
+
+on:
+  push:
+    branches: [ main, develop ]
+
+jobs:
+  build-push-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del codice
+        uses: actions/checkout@v4
+
+      - name: Login a Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
+
+      # Costruisco per linux/amd64: è l'architettura che i server (e Railway) usano.
+      - name: Build immagine (amd64, due tag)
+        run: |
+          docker build --platform linux/amd64 \
+            -t "${{ secrets.DOCKERHUB_USER }}/zoo-backend:latest" \
+            -t "${{ secrets.DOCKERHUB_USER }}/zoo-backend:${{ github.sha }}" .
+
+      - name: Push su Docker Hub
+        run: |
+          docker push "${{ secrets.DOCKERHUB_USER }}/zoo-backend:latest"
+          docker push "${{ secrets.DOCKERHUB_USER }}/zoo-backend:${{ github.sha }}"
+
+      - name: Redeploy su Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          curl -s -X POST \
+            "https://api.railway.com/v2/projects/${{ secrets.RAILWAY_PROJECT_ID }}/services/${{ secrets.RAILWAY_SERVICE_ID }}/deployments" \
+            -H "Authorization: Bearer $RAILWAY_TOKEN" \
+            -H "Content-Type: application/json" | head -20
+
+      - name: Fine
+        run: echo "✅ Immagine pubblicata su Docker Hub e redeploy avviato su Railway."

@@ -1,0 +1,79 @@
+// ============================================================================
+//  schema.prisma  —  La "fonte di verita'" del nostro modello dati
+// ============================================================================
+//  Questo file e' il cuore di Prisma. Qui descriviamo COME sono fatti i dati
+//  (le tabelle e le relazioni) in un linguaggio dichiarativo. Da questo file
+//  Prisma genera due cose:
+//    1) Il "Prisma Client": codice JavaScript per fare query in modo sicuro.
+//    2) Le "migrazioni": istruzioni SQL che creano/modificano le tabelle.
+//
+//  Regola d'oro per chi parte: NON si modificano le tabelle a mano nel DB.
+//  Si modifica QUESTO file e si lancia una migrazione. Cosi' lo schema e il
+//  database restano sempre allineati e lo storico e' tracciato in Git.
+// ============================================================================
+
+// "generator" = cosa vogliamo che Prisma generi. Qui il client JS.
+generator client {
+  provider = "prisma-client-js"
+}
+
+// "datasource" = a quale database ci colleghiamo.
+// Usiamo SQLite: un intero database in un singolo file, zero server da gestire.
+// La url la leggiamo da .env per non scriverla nel codice.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------------------
+//  MODELLO: Enclosure (il recinto) — lato "uno" della relazione 1-N.
+// ----------------------------------------------------------------------------
+model Enclosure {
+  id       Int    @id @default(autoincrement())
+  name     String @unique
+  habitat  String
+  capacity Int
+
+  animals  Animal[]
+  keepers  Keeper[]   // 👈 campo opuesto para la relación Keeper -> Enclosure
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Animal {
+  id          Int     @id @default(autoincrement())
+  name        String
+  species     String
+  age         Int
+  weightKg    Float?
+  enclosureId Int?
+  enclosure   Enclosure? @relation(fields: [enclosureId], references: [id], onDelete: SetNull)
+  adoptions   Adoption[]
+
+  keeperId    Int?
+  keeper      Keeper? @relation(fields: [keeperId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([enclosureId])
+}
+
+model Keeper {
+  id          Int        @id @default(autoincrement())
+  name        String
+  shift       String?
+  enclosureId Int?
+  enclosure   Enclosure? @relation(fields: [enclosureId], references: [id])
+  animals     Animal[]   // 👈 campo opuesto para la relación Animal -> Keeper
+}
+
+model Adoption {
+  id          Int      @id @default(autoincrement())
+  sponsorName String
+  type        String
+  animalId    Int
+  animal      Animal   @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+}

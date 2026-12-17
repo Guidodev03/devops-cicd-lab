@@ -1,0 +1,15 @@
+# Dipendenze: si reinstallano con 'npm install', non vanno versionate.
+node_modules/
+
+# Variabili d'ambiente: possono contenere segreti. Versioniamo solo .env.example.
+.env
+
+# Database SQLite locale: e' un artefatto, non codice sorgente.
+*.db
+*.db-journal
+prisma/dev.db
+prisma/dev.db-journal
+
+# Log e file di sistema
+*.log
+.DS_Store

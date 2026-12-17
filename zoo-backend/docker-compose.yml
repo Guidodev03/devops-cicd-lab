@@ -1,0 +1,16 @@
+services:
+  api:
+    build: .
+    container_name: zoo-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "file:/app/prisma/dev.db"
+      PORT: 3000
+      NODE_ENV: production
+    volumes:
+      - zoo-data:/app/prisma            # il database sopravvive ai riavvii
+
+volumes:
+  zoo-data:
